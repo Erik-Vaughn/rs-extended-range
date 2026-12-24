@@ -8,11 +8,19 @@
 #include "d3d/sehread.h"
 #include "d3d/swap.h"
 #include "d3d/worker.h"
+#include "platform/patch.h"
 #include "swap_fixture.h"
 #include "test.h"
 #include <cstring>
 
 using namespace rsxrswapfix;
+
+namespace {
+// Writes a vtable slot that may be in read-only memory (Wine keeps d3d9's shared vtable there).
+bool SetSlot(void** vt, unsigned slot, void* value) {
+    return Rsxr_WritePtrAtomic(reinterpret_cast<uintptr_t>(&vt[slot]), reinterpret_cast<uintptr_t>(value), nullptr);
+}
+}  // namespace
 
 TEST(d3d_device_discovery_accepts_our_installed_texture_hooks) {
     Device d;
@@ -160,17 +168,17 @@ TEST(d3d_recheck_rehooks_only_when_d3d9_restored_the_slot) {
 
     RsxrSwap_Recheck();  // ours: nothing to do
     CHECK(Lines().empty());
-    vt[65] = o65;  // the runtime rewrote its copy
+    CHECK(SetSlot(vt, 65, o65));  // the runtime rewrote its copy
     RsxrSwap_Recheck();
     CHECK(vt[65] == reinterpret_cast<void*>(&Rsxr_Thunk_SetTexture) && vt[64] == o64);
     CHECK(Logged("slot 65 was reset", "hooked again"));
     void* const foreign = o64;
 
-    vt[65] = foreign;  // someone else's hook: left alone
+    CHECK(SetSlot(vt, 65, foreign));  // someone else's hook: left alone
     RsxrSwap_Recheck();
     CHECK(vt[65] == foreign);
     CHECK(Logged("not ours, not d3d9's"));
-    vt[65] = reinterpret_cast<void*>(&Rsxr_Thunk_SetTexture);
+    CHECK(SetSlot(vt, 65, reinterpret_cast<void*>(&Rsxr_Thunk_SetTexture)));
     End(d.dev);
     CHECK(vt[64] == o64 && vt[65] == o65);
 }
