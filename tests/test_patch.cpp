@@ -22,8 +22,11 @@ struct ExecPage : rsxrtest::ExecPage {
 };
 }  // namespace
 
-TEST(protect_uses_the_syscall_on_wow64) {
-    CHECK(std::strcmp(Rsxr_ProtectMethod(), "syscall") == 0);
+TEST(protect_uses_the_syscall_on_wow64_and_virtualprotect_under_wine) {
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    const bool wine = ntdll != nullptr && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+
+    CHECK(std::strcmp(Rsxr_ProtectMethod(), wine ? "VirtualProtect" : "syscall") == 0);
 }
 
 TEST(write_jmp_redirects_and_restores_protection) {

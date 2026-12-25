@@ -397,7 +397,9 @@ def decode(img: Image, start: int, end: int, literal: bool = False) -> list[str]
     ]
     for i, text in enumerate(out):
         # tests/test.h: Fail(__FILE__, __LINE__, expr) pushes the line number, which moves with the source layout
-        if text.startswith("call <") and "rsxrtest::Fail(" in text and i >= 2 and _PUSH_IMM.match(out[i - 2]):
+        # demangled, or still decorated where there is no dbghelp
+        is_fail = "rsxrtest::Fail(" in text or "?Fail@rsxrtest@@" in text
+        if text.startswith("call <") and is_fail and i >= 2 and _PUSH_IMM.match(out[i - 2]):
             out[i - 2] = "push <__LINE__>"
     return out
 

@@ -1,19 +1,20 @@
 """tools/check_analyze.py: reading /analyze result files and the shrink-only baseline."""
 
 import json
+import os
 
 import check_analyze
 import pytest
 
 _XML = """<?xml version="1.0" encoding="UTF-8"?>
 <DEFECTS>{}</DEFECTS>"""
-_DEFECT = """<DEFECT><SFA><FILEPATH>{dir}\\</FILEPATH><FILENAME>{name}</FILENAME><LINE>{line}</LINE></SFA>
+_DEFECT = """<DEFECT><SFA><FILEPATH>{dir}{sep}</FILEPATH><FILENAME>{name}</FILENAME><LINE>{line}</LINE></SFA>
 <DEFECTCODE>{code}</DEFECTCODE><FUNCTION>Fn</FUNCTION></DEFECT>"""
 
 
 def _defect(rel, line, code):
     path = check_analyze.REPO / rel
-    return _DEFECT.format(dir=path.parent, name=path.name, line=line, code=code)
+    return _DEFECT.format(dir=path.parent, sep=os.sep, name=path.name, line=line, code=code)
 
 
 def _results(tmp_path, tests_files: dict[str, str], dll=True):
