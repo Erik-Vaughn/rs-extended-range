@@ -40,7 +40,7 @@ std::wstring SystemDir() {
 
 // Copies a system DLL to `to` with one export renamed to Audio Bridge's.
 void CopyWithBridgeExport(const std::wstring& to) {
-    constexpr char kOld[] = "GetFileVersionInfoByHandle", kNew[] = "RSMods_BridgeDriverLog";
+    constexpr char kOld[] = "GetFileVersionInfoSizeExW", kNew[] = "RSMods_BridgeDriverLog";
     std::ifstream in(std::filesystem::path(SystemDir() + L"version.dll"), std::ios::binary);
     std::string bytes(std::istreambuf_iterator<char>(in), {});
     const size_t at = bytes.find(std::string(kOld, sizeof kOld));
@@ -48,6 +48,13 @@ void CopyWithBridgeExport(const std::wstring& to) {
     CHECK(at != std::string::npos);
     if (at != std::string::npos) {
         bytes.replace(at, sizeof kNew, kNew, sizeof kNew);
+    }
+
+    // Wine loads its own DLL of the destination's name in place of a file that carries this marker.
+    const size_t marker = bytes.find("Wine builtin DLL");
+
+    if (marker != std::string::npos) {
+        bytes[marker] = 'w';
     }
 
     std::ofstream(std::filesystem::path(to), std::ios::binary).write(bytes.data(), std::streamsize(bytes.size()));
